@@ -6,6 +6,7 @@ import {
     COLLAPSED_HEIGHT,
     EDGE_MARGIN,
     LAUNCHER_TITLE,
+    activateApp,
     launcherPosition,
     isLauncher,
     linePosition,
@@ -328,6 +329,56 @@ test('reads the position setting from the action state, with center as the defau
         {mode: 'center', x: 0, y: 0},
         {mode: 'center', x: 0, y: 0},
     ]);
+});
+
+test('activates the first window of a running app without launching a new one', () => {
+    const activated = [];
+    const launched = [];
+    const app = {get_windows: () => ['first-window', 'second-window']};
+
+    const result = activateApp(
+        app,
+        window => activated.push(window),
+        target => {
+            launched.push(target);
+            return true;
+        },
+    );
+
+    assertEqual(result, true);
+    assertEqual(activated, ['first-window']);
+    assertEqual(launched, []);
+});
+
+test('launches an app through the shell when it has no open windows', () => {
+    const activated = [];
+    const launched = [];
+    const app = {get_windows: () => []};
+
+    const result = activateApp(
+        app,
+        window => activated.push(window),
+        target => {
+            launched.push(target);
+            return true;
+        },
+    );
+
+    assertEqual(result, true);
+    assertEqual(activated, []);
+    assertEqual(launched.length, 1);
+});
+
+test('returns false when the app is unknown or launching fails', () => {
+    const emptyApp = {get_windows: () => []};
+
+    const unknown = activateApp(null, () => {}, () => true);
+    const launchFalse = activateApp(emptyApp, () => {}, () => false);
+    const launchThrows = activateApp(emptyApp, () => {}, () => {
+        throw new Error('launch failed');
+    });
+
+    assertEqual([unknown, launchFalse, launchThrows], [false, false, false]);
 });
 
 if (failures.length > 0) {

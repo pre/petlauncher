@@ -111,6 +111,7 @@ fn connect(address: &str) -> gio::DBusConnection {
 #[derive(Debug, Clone, Copy)]
 pub enum Reply {
     Empty,
+    Bool(bool),
     Error,
 }
 
@@ -154,6 +155,9 @@ impl MockService {
                             ));
                             match reply {
                                 Reply::Empty => invocation.return_value(None),
+                                Reply::Bool(value) => {
+                                    invocation.return_value(Some(&(value,).to_variant()))
+                                }
                                 Reply::Error => invocation.return_dbus_error(
                                     "org.freedesktop.DBus.Error.Failed",
                                     "the mock service fails on purpose",
@@ -231,12 +235,29 @@ pub const LOGIN1_XML: &str = r#"<node><interface name="org.freedesktop.login1.Ma
   <method name="Suspend"><arg type="b" name="interactive" direction="in"/></method>
 </interface></node>"#;
 
+pub const EXTENSION_XML: &str = r#"<node><interface name="pet.repo.Petlauncher.Extension">
+  <method name="ActivateApp">
+    <arg type="s" name="desktop_id" direction="in"/>
+    <arg type="b" name="activated" direction="out"/>
+  </method>
+</interface></node>"#;
+
 pub fn file_manager(bus: &PrivateBus, reply: Reply) -> MockService {
     MockService::start(
         bus,
         "org.freedesktop.FileManager1",
         "/org/freedesktop/FileManager1",
         FILE_MANAGER_XML,
+        reply,
+    )
+}
+
+pub fn extension(bus: &PrivateBus, reply: Reply) -> MockService {
+    MockService::start(
+        bus,
+        "org.gnome.Shell",
+        "/pet/repo/Petlauncher/Extension",
+        EXTENSION_XML,
         reply,
     )
 }

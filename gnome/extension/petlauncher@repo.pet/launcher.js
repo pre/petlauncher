@@ -6,6 +6,12 @@ export const APP_ID = 'pet.repo.Petlauncher';
 export const OBJECT_PATH = '/pet/repo/Petlauncher';
 export const LAUNCHER_TITLE = 'petlauncher';
 
+// ADR 0011: the D-Bus object that the extension exports on org.gnome.Shell
+// so the program can focus a running application or launch it through GNOME
+// Shell.
+export const EXTENSION_PATH = '/pet/repo/Petlauncher/Extension';
+export const EXTENSION_INTERFACE = 'pet.repo.Petlauncher.Extension';
+
 export const Action = Object.freeze({
     SHOW: 'show',
     SETTINGS: 'settings',
@@ -211,4 +217,29 @@ export function linePosition(line, size, workAreas, above = false) {
  */
 export function trayIconVisible(state) {
     return state === true;
+}
+
+/**
+ * ADR 0011: activates a running window of `app`, or launches `app` through
+ * GNOME Shell when it has no window. Returns true when handled, false when
+ * the caller should fall back to launching the `.desktop` file itself.
+ *
+ * @param {{get_windows: Function}|null} app - the Shell.App from AppSystem
+ * @param {Function} activateWindow - focuses a MetaWindow (`Main.activateWindow`)
+ * @param {Function} launchApp - launches an app with no window
+ * @returns {boolean}
+ */
+export function activateApp(app, activateWindow, launchApp) {
+    if (!app)
+        return false;
+    const windows = app.get_windows();
+    if (windows.length > 0) {
+        activateWindow(windows[0]);
+        return true;
+    }
+    try {
+        return Boolean(launchApp(app));
+    } catch {
+        return false;
+    }
 }
